@@ -62,4 +62,5 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.compose.material:material-icons-extended:1.6.8")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
