@@ -116,35 +116,10 @@ fun SignUpScreen(db: AppDatabase, onRegistered: () -> Unit) {
 
             Button(
                 onClick = {
-                    // empty fields validation
-                    if (name.isBlank() || email.isBlank() || password.isBlank()) {
-                        Toast.makeText(context, "Required", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    if (gender.isEmpty()) {
-                        Toast.makeText(context, "Select gender", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
+                    val message = Register.test(name = name, email = email, password = password, gender = gender)
 
-                    // Email format validation
-                    if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-                        Toast.makeText(context, "Invalid email format", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-
-                    // Passowrd validation
-                    if (password.length < 8) {
-                        Toast.makeText(context, "Password must be at least 8 characters", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-
-                    val passwordRegex = "^(?=.*[A-Za-z])(?=.*\\d).{8,}$".toRegex()
-                    if (!password.matches(passwordRegex)) {
-                        Toast.makeText(
-                            context,
-                            "Password must include both letters and numbers",
-                            Toast.LENGTH_LONG
-                        ).show()
+                    if(message != null){
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                         return@Button
                     }
 
