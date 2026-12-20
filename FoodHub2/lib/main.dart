@@ -1,121 +1,218 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'pages/offers_page.dart';
+import 'pages/offer_admin_page.dart';
+import 'pages/review_page.dart';
+import 'pages/invoice_page.dart';
+import 'services/launch_data_service.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final launchData = await LaunchDataService.getLaunchData();
+
+  runApp(FoodHubApp(launchData: launchData));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class FoodHubApp extends StatefulWidget {
+  final Map<String, dynamic> launchData;
 
-  // This widget is the root of your application.
+  const FoodHubApp({
+    super.key,
+    required this.launchData,
+  });
+
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
+  State<FoodHubApp> createState() => _FoodHubAppState();
+}
+
+class _FoodHubAppState extends State<FoodHubApp>
+    with WidgetsBindingObserver {
+  late Map<String, dynamic> launchData;
+
+  @override
+  void initState() {
+    super.initState();
+    launchData = widget.launchData;
+    WidgetsBinding.instance.addObserver(this);
   }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshLaunchData();
+    }
+  }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+  Future<void> _refreshLaunchData() async {
+    final updatedData = await LaunchDataService.getLaunchData();
 
-  void _incrementCounter() {
+    if (!mounted) return;
+
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      launchData = updatedData;
     });
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'FoodHub',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepOrange),
+        useMaterial3: true,
+      ),
+      home: HomePage(launchData: launchData),
+    );
+  }
+}
+
+class HomePage extends StatelessWidget {
+  final Map<String, dynamic> launchData;
+
+  const HomePage({
+    super.key,
+    required this.launchData,
+  });
+
+  void openPage(BuildContext context, String title) {
+    final Widget page;
+    final userRole = launchData['userRole'] as String? ?? 'Not provided';
+
+    if (title == 'Offers') {
+      page = const OffersPage();
+    } else if (title == 'Manage Offers') {
+      page = const AdminOffersPage();
+    } else if (title == 'Reviews') {
+      page = ReviewPage(
+        customerName: launchData['userName'] as String? ?? 'Customer',
+        Admin: userRole.trim().toLowerCase() == 'admin');
+    } else if (title == 'Invoice') {
+      page = InvoicePage(
+        ordersJson: launchData['ordersJson'] as String? ?? '[]',
+        customerName: launchData['userName'] as String? ?? 'Customer',
+      );
+    } else {
+      page = FeaturePage(title: title);
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => page),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userRole = launchData['userRole'] as String? ?? 'Not provided';
+
+    final userName = launchData['userName'] as String? ?? 'Customer';
+
+    final Name = userRole.trim().toLowerCase() == 'admin' ? 'Admin' : userName;
+
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+        title: const Text('FoodHub 2'),
+        backgroundColor: Color(0xFFD84315),
+        foregroundColor: Colors.white,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: Padding(
+        padding: const EdgeInsets.all(20),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('You have pushed the button this many times:'),
+            const SizedBox(height: 24),
+
             Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+              'Welcome, $Name',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
             ),
+
+            const SizedBox(height: 24),
+            FeatureButton(
+              title: 'Offers',
+              icon: Icons.local_offer,
+              onPressed: () => openPage(context, 'Offers'),
+
+            ),
+
+            if (userRole.trim().toLowerCase() == 'admin')
+              FeatureButton(
+                title: 'Manage Offers',
+                icon: Icons.edit,
+                onPressed: () => openPage(context, 'Manage Offers'),
+              ),
+
+            FeatureButton(
+              title: 'Reviews',
+              icon: Icons.star,
+              onPressed: () => openPage(context, 'Reviews'),
+            ),
+
+            if(userRole.trim().toLowerCase() != 'admin')
+              FeatureButton(
+                title: 'Invoice',
+                icon: Icons.receipt_long,
+                onPressed: () => openPage(context, 'Invoice'),
+              ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+    );
+  }
+}
+
+class FeatureButton extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const FeatureButton({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon),
+        label: Text(title),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          backgroundColor: Color(0xFFD84315),
+          foregroundColor: Colors.white
+        ),
+      ),
+    );
+  }
+}
+
+class FeaturePage extends StatelessWidget {
+  final String title;
+
+  const FeaturePage({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Text(
+          '$title page',
+          style: const TextStyle(fontSize: 22),
+        ),
       ),
     );
   }

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +40,11 @@ import com.example.mobileproject.ui.theme.CategoryTextColor
 import com.example.mobileproject.ui.theme.MobileProjectTheme
 import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontStyle
+import kotlinx.coroutines.flow.first
+import org.json.JSONArray
+import org.json.JSONObject
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 
 class MenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,27 +114,126 @@ fun MenuScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "Restaurant Menu",
-                            color = MaterialTheme.colorScheme.onPrimary
+                Column {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = "Restaurant Menu",
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.primary
                         )
-                    },
-                    actions = {
-                        if (isAdmin) {
-                            IconButton(onClick = onAddDishClick) {
-                                Text("➕", fontSize = 20.sp)
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .background(MaterialTheme.colorScheme.primary)
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = {
+                                scope.launch {
+                                    val currentUser = if (userId != -1L) {
+                                        db.userDao().getUserById(userId)
+                                    } else {
+                                        null
+                                    }
+
+                                    val userOrders = if (userId != -1L) {
+                                        db.orderDao().getUserOrders(userId).first()
+                                    } else {
+                                        emptyList()
+                                    }
+
+                                    val ordersJson = JSONArray().apply {
+                                        userOrders.forEach { orderWithItems ->
+                                            val order = orderWithItems.order
+
+                                            put(
+                                                JSONObject().apply {
+                                                    put("orderId", order.id)
+                                                    put("totalAmount", order.totalAmount)
+                                                    put("deliveryAddress", order.deliveryAddress)
+                                                    put("phoneNumber", order.phoneNumber)
+                                                    put("paymentMethod", order.paymentMethod)
+                                                    put("status", order.status)
+                                                    put("timestamp", order.timestamp)
+
+                                                    put(
+                                                        "items",
+                                                        JSONArray().apply {
+                                                            orderWithItems.items.forEach { item ->
+                                                                put(
+                                                                    JSONObject().apply {
+                                                                        put("dishName", item.dishName)
+                                                                        put("price", item.price)
+                                                                        put("quantity", item.qty)
+                                                                    }
+                                                                )
+                                                            }
+                                                        }
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }.toString()
+
+                                    val flutterIntent = context.packageManager
+                                        .getLaunchIntentForPackage("com.example.foofhub")
+
+                                    if (flutterIntent == null) {
+                                        Toast.makeText(
+                                            context,
+                                            "FoodHub Flutter app is not installed",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    } else {
+                                        flutterIntent.putExtra("userRole", userRole)
+                                        flutterIntent.putExtra(
+                                            "userName",
+                                            currentUser?.name ?: "Customer"
+                                        )
+                                        flutterIntent.putExtra("ordersJson", ordersJson)
+                                        context.startActivity(flutterIntent)
+                                    }
+                                }
+                            }
+                        ) {
+                            Text("FoodHub 2", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+
+                        if (!isAdmin) {
+                            TextButton(
+                                onClick = {
+                                    val intent = Intent(context, LLMAgentActivity::class.java)
+                                    intent.putExtra("userId", userId)
+                                    context.startActivity(intent)
+                                }
+                            ) {
+                                Text(
+                                    "Order Assistant",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
+
+                        if (isAdmin) {
+                            TextButton(onClick = onAddDishClick) {
+                                Text("Add Dish", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
                         TextButton(onClick = { showLogoutDialog = true }) {
                             Text("Log out", color = Color.White, fontWeight = FontWeight.Bold)
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
-                )
+                    }
+                }
             },
             bottomBar = {
                 if (!isAdmin) {
@@ -169,7 +274,9 @@ fun MenuScreen(
                             selected = selectedNavItem == 3,
                             onClick = {
                                 selectedNavItem = 3
-                                val intent = Intent(context, ProfileActivity::class.java).apply { putExtra("userId", userId) }
+                                val intent = Intent(context, ProfileActivity::class.java).apply {
+                                    putExtra("userId", userId)
+                                }
                                 context.startActivity(intent)
                             }
                         )
