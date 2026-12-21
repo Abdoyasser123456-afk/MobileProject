@@ -1,4 +1,4 @@
-package com.example.foofhub
+package com.example.foodhub2
 
 import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity

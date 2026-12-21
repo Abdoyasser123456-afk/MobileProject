@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <queries>
-        <package android:name="com.example.foofhub" />
+        <package android:name="com.example.foodhub2" />
     </queries>
     <application
         android:allowBackup="true"

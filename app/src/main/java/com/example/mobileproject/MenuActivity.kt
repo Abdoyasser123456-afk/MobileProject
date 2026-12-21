@@ -184,7 +184,7 @@ fun MenuScreen(
                                     }.toString()
 
                                     val flutterIntent = context.packageManager
-                                        .getLaunchIntentForPackage("com.example.foofhub")
+                                        .getLaunchIntentForPackage("com.example.foodhub2")
 
                                     if (flutterIntent == null) {
                                         Toast.makeText(
