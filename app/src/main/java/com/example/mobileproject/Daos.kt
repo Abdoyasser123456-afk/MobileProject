@@ -106,6 +106,9 @@ interface FavouriteDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM favourite_items WHERE dishId = :dishId AND userId = :userId)")
     suspend fun isFavourite(dishId: Long, userId: Long): Boolean
+
+    @Query("DELETE FROM favourite_items WHERE userId = :userId")
+    suspend fun clearFavourites(userId: Long)
 }
 
 // Order DAO
@@ -128,4 +131,8 @@ interface OrderDao {
     @Transaction
     @Query("SELECT * FROM orders ORDER BY timestamp DESC")
     fun getAllOrders(): Flow<List<OrderWithItems>>
+
+    @Transaction
+    @Query("SELECT * FROM orders WHERE userId = :userId ORDER BY timestamp DESC LIMIT 1")
+    suspend fun getLastOrder(userId: Long): OrderWithItems?
 }
